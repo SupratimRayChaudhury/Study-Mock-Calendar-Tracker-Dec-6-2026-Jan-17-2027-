@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study & Mock Calendar Tracker (Dec 6, 2026 – Jan 17, 2027)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .task-done-text { text-decoration: line-through; color: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          ✓
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Study & Mock Calendar Tracker</h1>
+          <p class="text-xs text-slate-500">Dec 6, 2026 – Jan 17, 2027 · 43 Days · Saved locally</p>
+        </div>
+      </div>
+
+      <!-- View Switcher -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Views">
+        <button id="tab-daily" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">Daily Checklist</button>
+        <button id="tab-calendar" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Calendar Grid</button>
+        <button id="tab-analytics" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Done vs. Missed</button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-open-add-modal" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>+ Add Task / Mock</span>
+        </button>
+        <div class="relative">
+          <button id="btn-data-menu" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition">
+            Data ▾
+          </button>
+          <div id="data-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40 text-xs sm:text-sm">
+            <button id="btn-export-csv" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700">Export CSV</button>
+            <button id="btn-export-json" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700">Backup JSON</button>
+            <label class="block w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700 cursor-pointer">
+              Restore JSON
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button id="btn-open-reset-modal" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 text-rose-600 font-medium">Reset to Defaults</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPI Strip -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Overall Completion</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-overall-pct" class="text-2xl font-extrabold text-indigo-600">0%</span>
+          <span id="kpi-overall-frac" class="text-xs font-semibold text-slate-500">0 / 0 tasks</span>
+        </div>
+        <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpi-overall-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Today (Dec 7, 2026)</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-today-pct" class="text-2xl font-extrabold text-emerald-600">0%</span>
+          <span id="kpi-today-frac" class="text-xs font-semibold text-slate-500">0 / 0 done</span>
+        </div>
+        <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpi-today-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Mock Tests Completed</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-mocks-done" class="text-2xl font-extrabold text-amber-600">0</span>
+          <span id="kpi-mocks-total" class="text-xs font-semibold text-slate-500">of 0 scheduled</span>
+        </div>
+        <p class="mt-2 text-[11px] text-slate-400">Includes weekend mock slots</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Active Days (≥1 ticked)</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-active-days" class="text-2xl font-extrabold text-slate-800">0</span>
+          <span class="text-xs font-semibold text-slate-500">of 43 days</span>
+        </div>
+        <p id="kpi-pending-count" class="mt-2 text-[11px] text-slate-400">0 tasks remaining</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+
+    <!-- VIEW 1: DAILY CHECKLIST -->
+    <div id="view-daily" class="space-y-4">
+      <!-- Date Navigator & Quick Jump -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-day" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-700">← Prev</button>
+          <div class="px-2">
+            <div class="flex items-center gap-2">
+              <h2 id="daily-date-title" class="text-lg font-bold text-slate-900">Monday, Dec 7, 2026</h2>
+              <span id="daily-today-badge" class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide rounded-full bg-indigo-100 text-indigo-700">Today</span>
+            </div>
+            <p id="daily-subtitle" class="text-xs text-slate-500">0 of 0 completed</p>
+          </div>
+          <button id="btn-next-day" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-700">Next →</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-jump-today" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Jump to Today</button>
+          <input id="daily-date-picker" type="date" min="2026-12-06" max="2027-01-17" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white" />
+          <button id="btn-quick-mock-today" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold transition">
+            + Add Mock Today
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Task List + Inline Add -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Daily Tasks & Sessions</span>
+            <div class="flex items-center gap-1.5">
+              <button data-daily-filter="all" class="daily-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white">All</button>
+              <button data-daily-filter="pending" class="daily-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-600">To Do</button>
+              <button data-daily-filter="done" class="daily-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-600">Done</button>
+            </div>
+          </div>
+
+          <div id="daily-task-list" class="divide-y divide-slate-100 flex-1"></div>
+
+          <!-- Quick Inline Add Bar -->
+          <form id="inline-add-form" class="p-3.5 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="inline-title" type="text" required placeholder="Add task or mock test for this day..." class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="inline-time" type="text" placeholder="Time (e.g. 04:00 PM)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <select id="inline-category" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Mock Test">Mock Test</option>
+              <option value="Quant">Quant</option>
+              <option value="Reasoning">Reasoning</option>
+              <option value="English">English</option>
+              <option value="GA / Current Affairs">GA / CA</option>
+              <option value="Other">Other</option>
+            </select>
+            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Add</button>
+          </form>
+        </div>
+
+        <!-- Day Strip / Quick Overview -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">43-Day Quick Jump</h3>
+            <span class="text-[11px] text-slate-400">Green = 100% done</span>
+          </div>
+          <div id="day-strip-grid" class="grid grid-cols-7 gap-1.5 custom-scroll overflow-y-auto max-h-[380px] pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: CALENDAR GRID -->
+    <div id="view-calendar" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Full Calendar (Dec 6, 2026 – Jan 17, 2027)</h2>
+          <p class="text-xs text-slate-500">Tick checkboxes directly inside any day, click "+ Add" on a day, or click the date header to open Daily Checklist.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-medium">Mock Test</span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium">Study Session</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div class="min-w-[840px]">
+          <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-xs font-bold text-slate-600 uppercase tracking-wider py-2.5">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="calendar-grid-body" class="grid grid-cols-7 divide-x divide-y divide-slate-200"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: ANALYTICS / DONE VS MISSED -->
+    <div id="view-analytics" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Completion by Subject / Category</h3>
+          <div class="relative h-72">
+            <canvas id="chart-category"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Tasks Done vs. Pending</h3>
+          <div class="relative h-72">
+            <canvas id="chart-daily"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Table: What I am doing vs Not doing -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Activity Audit: What I'm Doing vs. Not Doing</h3>
+            <p class="text-xs text-slate-500">Filter by status, category, or date window to spot missed sessions.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="audit-status-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
+              <option value="pending">Not Done / Pending</option>
+              <option value="done">Completed</option>
+              <option value="all">All Tasks</option>
+            </select>
+            <select id="audit-category-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
+              <option value="all">All Categories</option>
+              <option value="Mock Test">Mock Test</option>
+              <option value="Quant">Quant</option>
+              <option value="Reasoning">Reasoning</option>
+              <option value="English">English</option>
+              <option value="GA / Current Affairs">GA / Current Affairs</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="audit-scope-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
+              <option value="all">All 43 Days</option>
+              <option value="upto_today">Up to Today (Dec 7)</option>
+              <option value="upcoming">Dec 8 – Jan 17</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[420px] custom-scroll">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-4 font-semibold w-10">Done</th>
+                <th class="py-2.5 px-3 font-semibold">Date</th>
+                <th class="py-2.5 px-3 font-semibold">Time</th>
+                <th class="py-2.5 px-3 font-semibold">Task / Session</th>
+                <th class="py-2.5 px-3 font-semibold">Category</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Add Task / Mock Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Task or Mock Test</h3>
+        <button id="btn-close-add-modal" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+      <form id="modal-add-form" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Quick Mock Presets</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-preset="RRB Clerk Full Mock Test" data-cat="Mock Test" data-time="01:00 PM - 02:00 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RRB Clerk Mock</button>
+            <button type="button" data-preset="RBI Grade A Mock Test" data-cat="Mock Test" data-time="04:00 PM - 05:30 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade A Mock</button>
+            <button type="button" data-preset="RBI Grade B Mock Test" data-cat="Mock Test" data-time="04:00 PM - 05:30 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade B Mock</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+            <input id="modal-date" type="date" min="2026-12-06" max="2027-01-17" required class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="modal-category" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+              <option value="Mock Test">Mock Test</option>
+              <option value="Quant">Quant</option>
+              <option value="Reasoning">Reasoning</option>
+              <option value="English">English</option>
+              <option value="GA / Current Affairs">GA / Current Affairs</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Task / Session Title</label>
+          <input id="modal-title" type="text" required placeholder="e.g., RRB Clerk Mock #5 + Analysis" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Time Slot (optional)</label>
+          <input id="modal-time" type="text" placeholder="e.g., 04:00 PM - 05:00 PM" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-add-modal" class="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Add to Calendar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset to Calendar Defaults?</h3>
+      <p class="text-xs sm:text-sm text-slate-600">This will restore the original Google Calendar sessions and weekend mock slots, and clear your custom tasks and tick marks.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+        <button id="btn-confirm-reset" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast with Undo -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3 text-xs sm:text-sm">
+    <span id="toast-msg">Updated</span>
+    <button id="toast-undo" class="hidden text-indigo-300 hover:text-indigo-200 font-bold underline">Undo</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'study_tracker_dec2026_jan2027_v1';
+    const TODAY_STR = '2026-12-07';
+    const START_DATE = '2026-12-06';
+    const END_DATE = '2027-01-17';
+
+    // Grounded Google Calendar events + Weekend Mock Placeholders
+    const RAW_SEED = [
+      ["2026-12-06","11:00 AM - 05:00 PM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-06","05:30 PM - 06:30 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-07","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-07","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-07","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-07","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-07","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-07","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-08","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-08","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-08","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-08","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-08","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-08","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-09","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-09","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-09","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-09","05:00 PM - 07:00 PM","ESI Current Affairs- Last 6 Month Part 1","GA / Current Affairs","Scheduled"],
+      ["2026-12-09","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-10","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-10","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-10","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-10","04:00 PM - 05:00 PM","Mock Test RBI Grade b","Mock Test","Scheduled"],
+      ["2026-12-10","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-11","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-11","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-11","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-11","05:00 PM - 07:00 PM","Finance Current Affairs- Last 6 Month Part 1","GA / Current Affairs","Scheduled"],
+      ["2026-12-11","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-12","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-12","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-12","11:00 AM - 03:00 PM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-12","01:00 PM - 02:00 PM","RRB MOCK TEST","Mock Test","Scheduled"],
+      ["2026-12-12","04:00 PM - 05:00 PM","[Mock Slot] RBI Grade A/B Mock Test","Mock Test","Mock Slot"],
+      ["2026-12-12","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-13","09:30 AM - 11:30 AM","English Objective Session","English","Scheduled"],
+      ["2026-12-13","01:00 PM - 02:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-13","06:00 PM - 08:00 PM","Quant Practice Session","Quant","Scheduled"],
+      ["2026-12-14","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-14","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-14","06:00 PM - 08:00 PM","English Essay Writing Class","English","Scheduled"],
+      ["2026-12-14","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-14","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-15","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-15","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-15","06:00 PM - 08:00 PM","English Essay Writing Class","English","Scheduled"],
+      ["2026-12-15","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-15","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-16","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-16","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-16","05:00 PM - 07:00 PM","Most Importent Reports of Last 6 Month Part 1","GA / Current Affairs","Scheduled"],
+      ["2026-12-16","06:00 PM - 08:00 PM","English Essay Writing Class","English","Scheduled"],
+      ["2026-12-16","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-16","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-17","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-17","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-17","06:00 PM - 08:00 PM","English Essay Writing Class","English","Scheduled"],
+      ["2026-12-17","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-17","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-18","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-18","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-18","05:00 PM - 07:00 PM","General Awareness - Last 6 Month Part 1","GA / Current Affairs","Scheduled"],
+      ["2026-12-18","06:00 PM - 08:00 PM","English Precis Writing Class","English","Scheduled"],
+      ["2026-12-18","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-18","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-19","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-19","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-19","11:00 AM - 03:00 PM","Banking and Financial Awareness","GA / Current Affairs","Scheduled"],
+      ["2026-12-19","04:00 PM - 05:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-19","06:00 PM - 08:00 PM","English Precis Writing Class","English","Scheduled"],
+      ["2026-12-19","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-19","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-20","09:30 AM - 11:30 AM","Static GK","GA / Current Affairs","Scheduled"],
+      ["2026-12-20","01:00 PM - 02:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-20","06:00 PM - 08:00 PM","English Precis Writing Class","English","Scheduled"],
+      ["2026-12-20","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-20","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-21","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-21","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-21","06:00 PM - 08:00 PM","August Spotlight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-21","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-21","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-22","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-22","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-22","06:00 PM - 08:00 PM","September Spotlight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-22","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-22","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-23","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-23","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-23","05:00 PM - 07:00 PM","Most Importent Reports of Last 6 Month Part 2","GA / Current Affairs","Scheduled"],
+      ["2026-12-23","06:00 PM - 08:00 PM","October Spotlight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-23","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-23","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-24","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-24","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-24","06:00 PM - 08:00 PM","November Spotlight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-24","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-24","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-25","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-25","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-25","05:00 PM - 07:00 PM","ESI Current affairs Last 6 Month Part 2","GA / Current Affairs","Scheduled"],
+      ["2026-12-25","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-25","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-26","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2026-12-26","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-26","11:00 AM - 03:00 PM","General Awareness","GA / Current Affairs","Scheduled"],
+      ["2026-12-26","04:00 PM - 05:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-26","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-26","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-27","09:30 AM - 11:30 AM","Reasoning Practice","Reasoning","Scheduled"],
+      ["2026-12-27","11:00 AM - 05:00 PM","Reasoning","Reasoning","Scheduled"],
+      ["2026-12-27","05:30 PM - 06:30 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2026-12-27","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-27","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-28","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-28","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2026-12-28","06:00 PM - 08:00 PM","August 2026 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-28","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-28","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-29","07:00 AM - 09:00 AM","Reasoning Ability","Reasoning","Scheduled"],
+      ["2026-12-29","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2026-12-29","06:00 PM - 08:00 PM","September 2026 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-29","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-29","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-30","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-30","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2026-12-30","05:00 PM - 07:00 PM","Finance Current Affairs Last 6 Month Part 2","GA / Current Affairs","Scheduled"],
+      ["2026-12-30","06:00 PM - 08:00 PM","October 2026 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-30","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-30","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2026-12-31","07:00 AM - 09:00 AM","Quantitive Aptitude","Quant","Scheduled"],
+      ["2026-12-31","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2026-12-31","06:00 PM - 08:00 PM","November 2026 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2026-12-31","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2026-12-31","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-01","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2027-01-01","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2027-01-01","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-01","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-02","07:00 AM - 09:00 AM","English Language","English","Scheduled"],
+      ["2027-01-02","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2027-01-02","01:00 PM - 02:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-02","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-02","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-03","09:30 AM - 11:30 AM","Quant Practice","Quant","Scheduled"],
+      ["2027-01-03","11:00 AM - 05:00 PM","English Language","English","Scheduled"],
+      ["2027-01-03","05:30 PM - 06:30 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-03","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-03","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-04","09:30 AM - 11:30 AM","Reasoning Practice Session","Reasoning","Scheduled"],
+      ["2027-01-04","06:00 PM - 08:00 PM","August 2026 RB1 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-04","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-04","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-05","09:30 AM - 11:30 AM","Reasoning Practice Session","Reasoning","Scheduled"],
+      ["2027-01-05","06:00 PM - 08:00 PM","September 2026 RB1 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-05","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-05","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-06","09:30 AM - 11:30 AM","Reasoning Practice Session","Reasoning","Scheduled"],
+      ["2027-01-06","05:00 PM - 07:00 PM","General Awareness Last 6 Month Part 2","GA / Current Affairs","Scheduled"],
+      ["2027-01-06","06:00 PM - 08:00 PM","October 2026 RB1 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-06","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-06","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-07","09:30 AM - 11:30 AM","Reasoning Practice Session","Reasoning","Scheduled"],
+      ["2027-01-07","06:00 PM - 08:00 PM","November 2026 RB1 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-07","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-07","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-08","09:30 AM - 11:30 AM","Reasoning Practice Session","Reasoning","Scheduled"],
+      ["2027-01-08","05:00 PM - 07:00 PM","General Awareness Part 3","GA / Current Affairs","Scheduled"],
+      ["2027-01-08","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-08","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-09","01:00 PM - 02:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-09","06:00 PM - 08:00 PM","AMA session of Anuj Sir","GA / Current Affairs","Scheduled"],
+      ["2027-01-09","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-09","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-10","01:00 PM - 02:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-10","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-10","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-11","09:30 AM - 11:30 AM","December 2026 Spolight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-11","06:00 PM - 08:00 PM","December 2026 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-11","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-11","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-12","09:30 AM - 11:30 AM","December 2026 RB1 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-12","06:00 PM - 08:00 PM","1st to 10th Jan 2027 Spotlight Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-12","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-12","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-13","09:30 AM - 11:30 AM","1st to 10th Jan 2027 PIB Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-13","05:00 PM - 07:00 PM","GA, Current affairs,ESI","GA / Current Affairs","Scheduled"],
+      ["2027-01-13","06:00 PM - 08:00 PM","1st to 10th Jan 2027 RBI 247 Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-13","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-13","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-14","09:00 AM - 12:00 PM","Reasoning Matrathon Session","Reasoning","Scheduled"],
+      ["2027-01-14","12:00 PM - 02:00 PM","GA Marathon Session Spotlight","GA / Current Affairs","Scheduled"],
+      ["2027-01-14","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-14","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-15","09:00 AM - 12:00 PM","Quant Marathon Session","Quant","Scheduled"],
+      ["2027-01-15","12:00 PM - 02:00 PM","Statik GK Marathon Session","GA / Current Affairs","Scheduled"],
+      ["2027-01-15","05:00 PM - 07:00 PM","GA, Current affairs ESI, Finance","GA / Current Affairs","Scheduled"],
+      ["2027-01-15","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-15","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-16","09:00 AM - 12:00 PM","English Objective Marathon","English","Scheduled"],
+      ["2027-01-16","12:00 PM - 02:00 PM","PIB current Marathon Session","GA / Current Affairs","Scheduled"],
+      ["2027-01-16","03:00 PM - 04:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-16","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-16","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"],
+      ["2027-01-17","12:00 PM - 02:00 PM","RBI 247 current Marathon Session Revision Class","GA / Current Affairs","Scheduled"],
+      ["2027-01-17","01:00 PM - 03:00 PM","English Descriptive","English","Scheduled"],
+      ["2027-01-17","04:00 PM - 05:00 PM","[Mock Slot] Weekend Mock Test (RRB / RBI)","Mock Test","Mock Slot"],
+      ["2027-01-17","07:00 PM - 08:00 PM","Puzzle Solving session","Reasoning","Scheduled"],
+      ["2027-01-17","08:00 PM - 09:00 PM","Quant Solving Session","Quant","Scheduled"]
+    ];
+
+    function buildSeedTasks() {
+      return RAW_SEED.map((row, idx) => ({
+        id: 'seed_' + (idx + 1),
+        date: row[0],
+        time: row[1],
+        title: row[2],
+        category: row[3],
+        type: row[4],
+        done: false
+      }));
+    }
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return buildSeedTasks();
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+      } catch (e) {}
+    }
+
+    const state = {
+      tasks: loadTasks(),
+      selectedDate: TODAY_STR,
+      activeView: 'daily',
+      dailyFilter: 'all',
+      lastDeleted: null,
+      catChart: null,
+      dailyChart: null
+    };
+
+    const CAT_BADGE = {
+      'Mock Test': 'bg-amber-100 text-amber-800 border-amber-200',
+      'Quant': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Reasoning': 'bg-purple-100 text-purple-800 border-purple-200',
+      'English': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'GA / Current Affairs': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+      'Other': 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+
+    function getAllDates() {
+      const dates = [];
+      let cur = new Date(START_DATE + 'T00:00:00');
+      const end = new Date(END_DATE + 'T00:00:00');
+      while (cur <= end) {
+        const y = cur.getFullYear();
+        const m = String(cur.getMonth() + 1).padStart(2, '0');
+        const d = String(cur.getDate()).padStart(2, '0');
+        dates.push(`${y}-${m}-${d}`);
+        cur.setDate(cur.getDate() + 1);
+      }
+      return dates;
+    }
+
+    const ALL_DATES = getAllDates();
+
+    function formatDateHeading(dateStr) {
+      const dt = new Date(dateStr + 'T00:00:00');
+      return dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, canUndo = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo');
+      msgEl.textContent = msg;
+      undoBtn.classList.toggle('hidden', !canUndo);
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveTasks();
+      renderAll();
+    }
+
+    function removeTask(id) {
+      const idx = state.tasks.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      state.lastDeleted = { task: state.tasks[idx], index: idx };
+      state.tasks.splice(idx, 1);
+      saveTasks();
+      renderAll();
+      showToast('Task removed', true);
+    }
+
+    function addTask({ date, title, time, category }) {
+      const newTask = {
+        id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date,
+        time: time.trim() || 'Flexible',
+        title: title.trim(),
+        category: category || 'Other',
+        type: category === 'Mock Test' ? 'Mock Slot' : 'Custom',
+        done: false
+      };
+      state.tasks.push(newTask);
+      saveTasks();
+      renderAll();
+      showToast(`Added "${newTask.title}" to ${date}`);
+    }
+
+    function renderKPIs() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('kpi-overall-pct').textContent = pct + '%';
+      document.getElementById('kpi-overall-frac').textContent = `${done} / ${total} tasks`;
+      document.getElementById('kpi-overall-bar').style.width = pct + '%';
+
+      const todayTasks = state.tasks.filter(t => t.date === TODAY_STR);
+      const todayDone = todayTasks.filter(t => t.done).length;
+      const todayPct = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
+      document.getElementById('kpi-today-pct').textContent = todayPct + '%';
+      document.getElementById('kpi-today-frac').textContent = `${todayDone} / ${todayTasks.length} done`;
+      document.getElementById('kpi-today-bar').style.width = todayPct + '%';
+
+      const mocks = state.tasks.filter(t => t.category === 'Mock Test');
+      const mocksDone = mocks.filter(t => t.done).length;
+      document.getElementById('kpi-mocks-done').textContent = mocksDone;
+      document.getElementById('kpi-mocks-total').textContent = `of ${mocks.length} scheduled`;
+
+      const activeDays = new Set(state.tasks.filter(t => t.done).map(t => t.date)).size;
+      document.getElementById('kpi-active-days').textContent = activeDays;
+      document.getElementById('kpi-pending-count').textContent = `${total - done} tasks remaining`;
+    }
+
+    function renderDailyView() {
+      const d = state.selectedDate;
+      document.getElementById('daily-date-title').textContent = formatDateHeading(d);
+      document.getElementById('daily-today-badge').classList.toggle('hidden', d !== TODAY_STR);
+      document.getElementById('daily-date-picker').value = d;
+
+      const dayTasks = state.tasks.filter(t => t.date === d);
+      const doneCount = dayTasks.filter(t => t.done).length;
+      document.getElementById('daily-subtitle').textContent = `${doneCount} of ${dayTasks.length} completed`;
+
+      const idx = ALL_DATES.indexOf(d);
+      document.getElementById('btn-prev-day').disabled = idx <= 0;
+      document.getElementById('btn-next-day').disabled = idx >= ALL_DATES.length - 1;
+
+      const filtered = dayTasks.filter(t => {
+        if (state.dailyFilter === 'done') return t.done;
+        if (state.dailyFilter === 'pending') return !t.done;
+        return true;
+      });
+
+      const listEl = document.getElementById('daily-task-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">No tasks match this filter for ${d}. Use the bar below to add one!</div>`;
+      } else {
+        listEl.innerHTML = filtered.map(t => {
+          const badgeCls = CAT_BADGE[t.category] || CAT_BADGE['Other'];
+          return `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+              <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle-id="${t.id}" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold ${t.done ? 'task-done-text' : 'text-slate-800'} break-words">${escapeHtml(t.title)}</div>
+                  <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span class="font-medium text-slate-600">${escapeHtml(t.time)}</span>
+                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${badgeCls}">${escapeHtml(t.category)}</span>
+                  </div>
+                </div>
+              </label>
+              <button type="button" data-remove-id="${t.id}" title="Remove task" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs font-semibold">
+                ✕
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Day strip
+      const stripEl = document.getElementById('day-strip-grid');
+      stripEl.innerHTML = ALL_DATES.map(dt => {
+        const ts = state.tasks.filter(t => t.date === dt);
+        const dn = ts.filter(t => t.done).length;
+        const allDone = ts.length > 0 && dn === ts.length;
+        const isSelected = dt === d;
+        const dayNum = dt.slice(8);
+        const mon = dt.slice(5, 7) === '12' ? 'D' : 'J';
+        let cls = 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+        if (allDone) cls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        else if (dn > 0) cls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        if (isSelected) cls += ' ring-2 ring-indigo-600 font-extrabold';
+        return `
+          <button type="button" data-jump-date="${dt}" class="p-1.5 rounded-lg border text-center transition ${cls}">
+            <div class="text-[10px] opacity-70">${mon}${dayNum}</div>
+            <div class="text-[11px] font-bold">${dn}/${ts.length}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCalendarGrid() {
+      const gridBody = document.getElementById('calendar-grid-body');
+      // 7 weeks: Dec 6, 2026 (Sun) to Jan 23, 2027 (Sat) -> cells after Jan 17 dimmed
+      const cells = [];
+      let cur = new Date('2026-12-06T00:00:00');
+      for (let i = 0; i < 49; i++) {
+        const y = cur.getFullYear();
+        const m = String(cur.getMonth() + 1).padStart(2, '0');
+        const d = String(cur.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${d}`;
+        const inRange = dateStr >= START_DATE && dateStr <= END_DATE;
+        cells.push({ dateStr, inRange, dayNum: cur.getDate(), monthShort: cur.toLocaleDateString('en-US', { month: 'short' }) });
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      gridBody.innerHTML = cells.map(c => {
+        if (!c.inRange) {
+          return `<div class="min-h-[130px] bg-slate-50/70 p-2 text-slate-300 text-xs">${c.monthShort} ${c.dayNum}</div>`;
+        }
+        const dayTasks = state.tasks.filter(t => t.date === c.dateStr);
+        const doneCount = dayTasks.filter(t => t.done).length;
+        const isToday = c.dateStr === TODAY_STR;
+        const headerBadge = dayTasks.length > 0 && doneCount === dayTasks.length
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-slate-100 text-slate-600';
+
+        const tasksHtml = dayTasks.map(t => {
+          const isMock = t.category === 'Mock Test';
+          const pillBg = isMock ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200';
+          return `
+            <div class="flex items-start gap-1.5 px-1.5 py-1 rounded border text-[11px] leading-tight ${pillBg}">
+              <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle-id="${t.id}" class="mt-0.5 h-3 w-3 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0" />
+              <span class="flex-1 min-w-0 truncate ${t.done ? 'task-done-text' : 'text-slate-700'}" title="${escapeHtml(t.time + ' · ' + t.title)}">
+                ${escapeHtml(t.title)}
+              </span>
+              <button type="button" data-remove-id="${t.id}" class="text-slate-400 hover:text-rose-600 shrink-0" title="Remove">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="min-h-[145px] p-2 flex flex-col gap-1.5 ${isToday ? 'bg-indigo-50/40' : 'bg-white'}">
+            <div class="flex items-center justify-between gap-1">
+              <button type="button" data-open-day="${c.dateStr}" class="text-xs font-bold ${isToday ? 'text-indigo-700 underline' : 'text-slate-800 hover:text-indigo-600'}">
+                ${c.monthShort} ${c.dayNum}${isToday ? ' · Today' : ''}
+              </button>
+              <div class="flex items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${headerBadge}">${doneCount}/${dayTasks.length}</span>
+                <button type="button" data-add-for-date="${c.dateStr}" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold" title="Add task or mock">+</button>
+              </div>
+            </div>
+            <div class="space-y-1 flex-1 overflow-y-auto max-h-[140px] custom-scroll">
+              ${tasksHtml || '<div class="text-[11px] text-slate-300 italic">No tasks</div>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnalytics() {
+      const categories = ['Quant', 'Reasoning', 'English', 'GA / Current Affairs', 'Mock Test', 'Other'];
+      const doneByCat = categories.map(c => state.tasks.filter(t => t.category === c && t.done).length);
+      const pendByCat = categories.map(c => state.tasks.filter(t => t.category === c && !t.done).length);
+
+      const catCtx = document.getElementById('chart-category').getContext('2d');
+      if (state.catChart) state.catChart.destroy();
+      state.catChart = new Chart(catCtx, {
+        type: 'bar',
+        data: {
+          labels: categories,
+          datasets: [
+            { label: 'Completed', data: doneByCat, backgroundColor: '#10b981', borderRadius: 4 },
+            { label: 'Pending', data: pendByCat, backgroundColor: '#cbd5e1', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+
+      const dayLabels = ALL_DATES.map(d => d.slice(5));
+      const dayDone = ALL_DATES.map(d => state.tasks.filter(t => t.date === d && t.done).length);
+      const dayPend = ALL_DATES.map(d => state.tasks.filter(t => t.date === d && !t.done).length);
+
+      const dailyCtx = document.getElementById('chart-daily').getContext('2d');
+      if (state.dailyChart) state.dailyChart.destroy();
+      state.dailyChart = new Chart(dailyCtx, {
+        type: 'bar',
+        data: {
+          labels: dayLabels,
+          datasets: [
+            { label: 'Done', data: dayDone, backgroundColor: '#4f46e5', borderRadius: 3 },
+            { label: 'Pending', data: dayPend, backgroundColor: '#e2e8f0', borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true, ticks: { maxTicksLimit: 12 } }, y: { stacked: true, beginAtZero: true } },
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+
+      renderAuditTable();
+    }
+
+    function renderAuditTable() {
+      const statusFilter = document.getElementById('audit-status-filter').value;
+      const catFilter = document.getElementById('audit-category-filter').value;
+      const scopeFilter = document.getElementById('audit-scope-filter').value;
+
+      const rows = state.tasks
+        .filter(t => {
+          if (statusFilter === 'done' && !t.done) return false;
+          if (statusFilter === 'pending' && t.done) return false;
+          if (catFilter !== 'all' && t.category !== catFilter) return false;
+          if (scopeFilter === 'upto_today' && t.date > TODAY_STR) return false;
+          if (scopeFilter === 'upcoming' && t.date <= TODAY_STR) return false;
+          return true;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const tbody = document.getElementById('audit-table-body');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No tasks match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(t => {
+        const badgeCls = CAT_BADGE[t.category] || CAT_BADGE['Other'];
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4">
+              <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle-id="${t.id}" class="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer" />
+            </td>
+            <td class="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">${t.date}</td>
+            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(t.time)}</td>
+            <td class="py-2.5 px-3 font-semibold ${t.done ? 'task-done-text' : 'text-slate-800'}">${escapeHtml(t.title)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${badgeCls}">${escapeHtml(t.category)}</span></td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" data-remove-id="${t.id}" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 text-xs font-semibold">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchView(view) {
+      state.activeView = view;
+      document.getElementById('view-daily').classList.toggle('hidden', view !== 'daily');
+      document.getElementById('view-calendar').classList.toggle('hidden', view !== 'calendar');
+      document.getElementById('view-analytics').classList.toggle('hidden', view !== 'analytics');
+
+      ['daily', 'calendar', 'analytics'].forEach(v => {
+        const btn = document.getElementById('tab-' + v);
+        if (v === view) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderKPIs();
+      if (state.activeView === 'daily') renderDailyView();
+      if (state.activeView === 'calendar') renderCalendarGrid();
+      if (state.activeView === 'analytics') renderAnalytics();
+    }
+
+    function openAddModal(defaultDate = state.selectedDate, defaultCat = 'Mock Test') {
+      document.getElementById('modal-date').value = defaultDate;
+      document.getElementById('modal-category').value = defaultCat;
+      document.getElementById('modal-title').value = '';
+      document.getElementById('modal-time').value = '';
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    // Global Event Listeners
+    document.getElementById('tab-daily').addEventListener('click', () => switchView('daily'));
+    document.getElementById('tab-calendar').addEventListener('click', () => switchView('calendar'));
+    document.getElementById('tab-analytics').addEventListener('click', () => switchView('analytics'));
+
+    document.getElementById('btn-prev-day').addEventListener('click', () => {
+      const idx = ALL_DATES.indexOf(state.selectedDate);
+      if (idx > 0) { state.selectedDate = ALL_DATES[idx - 1]; renderAll(); }
+    });
+    document.getElementById('btn-next-day').addEventListener('click', () => {
+      const idx = ALL_DATES.indexOf(state.selectedDate);
+      if (idx < ALL_DATES.length - 1) { state.selectedDate = ALL_DATES[idx + 1]; renderAll(); }
+    });
+    document.getElementById('btn-jump-today').addEventListener('click', () => {
+      state.selectedDate = TODAY_STR;
+      renderAll();
+    });
+    document.getElementById('daily-date-picker').addEventListener('change', (e) => {
+      if (e.target.value >= START_DATE && e.target.value <= END_DATE) {
+        state.selectedDate = e.target.value;
+        renderAll();
+      }
+    });
+    document.getElementById('btn-quick-mock-today').addEventListener('click', () => openAddModal(state.selectedDate, 'Mock Test'));
+
+    document.querySelectorAll('.daily-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.dailyFilter = btn.dataset.dailyFilter;
+        document.querySelectorAll('.daily-filter-btn').forEach(b => {
+          b.className = b.dataset.dailyFilter === state.dailyFilter
+            ? 'daily-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white'
+            : 'daily-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-600';
+        });
+        renderDailyView();
+      });
+    });
+
+    document.getElementById('inline-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('inline-title').value;
+      const time = document.getElementById('inline-time').value;
+      const category = document.getElementById('inline-category').value;
+      if (!title.trim()) return;
+      addTask({ date: state.selectedDate, title, time, category });
+      document.getElementById('inline-title').value = '';
+      document.getElementById('inline-time').value = '';
+    });
+
+    document.getElementById('btn-open-add-modal').addEventListener('click', () => openAddModal());
+    document.getElementById('btn-close-add-modal').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+    document.getElementById('btn-cancel-add-modal').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modal-title').value = btn.dataset.preset;
+        document.getElementById('modal-category').value = btn.dataset.cat;
+        document.getElementById('modal-time').value = btn.dataset.time;
+      });
+    });
+
+    document.getElementById('modal-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('modal-date').value;
+      const category = document.getElementById('modal-category').value;
+      const title = document.getElementById('modal-title').value;
+      const time = document.getElementById('modal-time').value;
+      if (!title.trim()) return;
+      addTask({ date, title, time, category });
+      document.getElementById('add-modal').classList.add('hidden');
+    });
+
+    // Delegated clicks & checkbox toggles across all views
+    document.body.addEventListener('change', (e) => {
+      const toggleId = e.target.dataset && e.target.dataset.toggleId;
+      if (toggleId) toggleTask(toggleId);
+    });
+
+    document.body.addEventListener('click', (e) => {
+      const rmBtn = e.target.closest('[data-remove-id]');
+      if (rmBtn) { removeTask(rmBtn.dataset.removeId); return; }
+
+      const jumpBtn = e.target.closest('[data-jump-date]');
+      if (jumpBtn) { state.selectedDate = jumpBtn.dataset.jumpDate; renderDailyView(); return; }
+
+      const openDayBtn = e.target.closest('[data-open-day]');
+      if (openDayBtn) { state.selectedDate = openDayBtn.dataset.openDay; switchView('daily'); return; }
+
+      const addDateBtn = e.target.closest('[data-add-for-date]');
+      if (addDateBtn) { openAddModal(addDateBtn.dataset.addForDate, 'Mock Test'); return; }
+    });
+
+    document.getElementById('toast-undo').addEventListener('click', () => {
+      if (!state.lastDeleted) return;
+      state.tasks.splice(state.lastDeleted.index, 0, state.lastDeleted.task);
+      state.lastDeleted = null;
+      saveTasks();
+      renderAll();
+      showToast('Task restored');
+    });
+
+    // Audit filters
+    ['audit-status-filter', 'audit-category-filter', 'audit-scope-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderAuditTable);
+    });
+
+    // Data menu dropdown
+    const dataBtn = document.getElementById('btn-data-menu');
+    const dataDropdown = document.getElementById('data-menu-dropdown');
+    dataBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dataDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => dataDropdown.classList.add('hidden'));
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const header = ['Date', 'Time', 'Task', 'Category', 'Type', 'Done'];
+      const lines = [header.join(',')].concat(
+        state.tasks.map(t => [
+          t.date,
+          `"${String(t.time).replace(/"/g, '""')}"`,
+          `"${String(t.title).replace(/"/g, '""')}"`,
+          `"${String(t.category).replace(/"/g, '""')}"`,
+          t.type,
+          t.done ? 'TRUE' : 'FALSE'
+        ].join(','))
+      );
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'study_calendar_tracker_dec6_jan17.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.tasks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'study_calendar_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) {
+            state.tasks = parsed;
+            saveTasks();
+            renderAll();
+            showToast('Backup restored');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-open-reset-modal').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state.tasks = buildSeedTasks();
+      saveTasks();
+      document.getElementById('reset-modal').classList.add('hidden');
+      renderAll();
+      showToast('Reset to original calendar');
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
