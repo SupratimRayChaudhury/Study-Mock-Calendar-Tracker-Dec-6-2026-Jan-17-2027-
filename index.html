@@ -36,6 +36,10 @@
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Views">
         <button id="tab-daily" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">Daily Checklist</button>
         <button id="tab-calendar" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Calendar Grid</button>
+        <button id="tab-backlog" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          <span>Backlog</span>
+          <span id="nav-backlog-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+        </button>
         <button id="tab-analytics" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Dashboard & Hours</button>
       </nav>
 
@@ -65,7 +69,7 @@
 
   <!-- KPI Strip -->
   <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
         <div class="text-xs font-medium text-slate-500">Overall Completion</div>
         <div class="mt-1 flex items-baseline justify-between">
@@ -110,6 +114,18 @@
         </div>
         <p class="mt-2 text-[11px] text-slate-400">Includes weekend mock slots</p>
       </div>
+
+      <button type="button" id="kpi-backlog-card" class="text-left bg-white hover:bg-rose-50/40 rounded-2xl border border-slate-200 p-3.5 shadow-sm transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">Backlog (To Today)</span>
+          <span class="text-[10px] font-bold text-rose-600">View →</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-backlog-count" class="text-2xl font-extrabold text-rose-600">0</span>
+          <span id="kpi-backlog-hrs" class="text-xs font-semibold text-slate-500">0h pending</span>
+        </div>
+        <p id="kpi-backlog-sub" class="mt-2 text-[11px] text-slate-400">0 overdue · 0 today</p>
+      </button>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
         <div class="text-xs font-medium text-slate-500">Active Days (≥1 ticked)</div>
@@ -211,6 +227,75 @@
           </div>
           <div id="calendar-grid-body" class="grid grid-cols-7 divide-x divide-y divide-slate-200"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- VIEW: BACKLOG TRACKER -->
+    <div id="view-backlog" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Backlog Tracker (Up to <span id="backlog-today-label">Today</span>)</h2>
+            <span id="backlog-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">0 Pending</span>
+          </div>
+          <p id="backlog-motivation" class="text-xs sm:text-sm text-slate-600">Tick off overdue tasks or reschedule them to stay on track.</p>
+        </div>
+        <div class="w-full sm:w-64">
+          <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+            <span>Progress up to Today</span>
+            <span id="backlog-clear-pct">0%</span>
+          </div>
+          <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="backlog-clear-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-rose-200 bg-rose-50/30 p-3.5 shadow-sm">
+          <div class="text-xs font-semibold text-rose-700">Overdue (Before Today)</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="bl-overdue-count" class="text-2xl font-extrabold text-rose-600">0</span>
+            <span id="bl-overdue-hrs" class="text-xs font-semibold text-rose-500">0h</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 bg-amber-50/30 p-3.5 shadow-sm">
+          <div class="text-xs font-semibold text-amber-800">Pending Today</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="bl-today-count" class="text-2xl font-extrabold text-amber-600">0</span>
+            <span id="bl-today-hrs" class="text-xs font-semibold text-amber-600">0h</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-200 bg-emerald-50/30 p-3.5 shadow-sm">
+          <div class="text-xs font-semibold text-emerald-800">Completed Up to Today</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="bl-done-count" class="text-2xl font-extrabold text-emerald-600">0</span>
+            <span id="bl-done-hrs" class="text-xs font-semibold text-emerald-600">0h</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Incomplete Tasks Requiring Action</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="backlog-scope-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
+              <option value="all_upto_today">All Backlog (Overdue + Today)</option>
+              <option value="overdue_only">Overdue Only (Before Today)</option>
+              <option value="today_only">Due Today Only</option>
+            </select>
+            <select id="backlog-cat-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
+              <option value="all">All Categories</option>
+              <option value="Mock Test">Mock Test</option>
+              <option value="Quant">Quant</option>
+              <option value="Reasoning">Reasoning</option>
+              <option value="English">English</option>
+              <option value="GA / Current Affairs">GA / Current Affairs</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div id="backlog-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto custom-scroll"></div>
       </div>
     </div>
 
@@ -824,6 +909,24 @@
       document.getElementById('kpi-mocks-done').textContent = mocksDone;
       document.getElementById('kpi-mocks-total').textContent = `of ${mocks.length} scheduled`;
 
+      const overdueTasks = state.tasks.filter(t => !t.done && t.date < targetDate);
+      const dueTodayTasks = state.tasks.filter(t => !t.done && t.date === targetDate);
+      const backlogTasks = overdueTasks.length + dueTodayTasks.length;
+      const backlogHrs = [...overdueTasks, ...dueTodayTasks].reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const blCountEl = document.getElementById('kpi-backlog-count');
+      blCountEl.textContent = backlogTasks;
+      blCountEl.className = backlogTasks === 0
+        ? 'text-2xl font-extrabold text-emerald-600'
+        : 'text-2xl font-extrabold text-rose-600';
+      document.getElementById('kpi-backlog-hrs').textContent = `${formatHours(backlogHrs)} pending`;
+      document.getElementById('kpi-backlog-sub').textContent = `${overdueTasks.length} overdue · ${dueTodayTasks.length} today`;
+
+      const navBadge = document.getElementById('nav-backlog-badge');
+      navBadge.textContent = backlogTasks;
+      navBadge.className = backlogTasks === 0
+        ? 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700'
+        : 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700';
+
       const activeDays = new Set(state.tasks.filter(t => t.done).map(t => t.date)).size;
       document.getElementById('kpi-active-days').textContent = activeDays;
       document.getElementById('kpi-pending-count').textContent = `${total - done} tasks remaining`;
@@ -1067,19 +1170,111 @@
       }).join('');
     }
 
+    function renderBacklog() {
+      const targetDate = state.targetTodayDate;
+      const targetDtObj = new Date(targetDate + 'T00:00:00');
+      const shortLabel = targetDtObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('backlog-today-label').textContent = shortLabel;
+
+      const uptoToday = state.tasks.filter(t => t.date <= targetDate);
+      const doneUpto = uptoToday.filter(t => t.done);
+      const overdue = uptoToday.filter(t => !t.done && t.date < targetDate);
+      const dueToday = uptoToday.filter(t => !t.done && t.date === targetDate);
+      const totalBacklog = overdue.length + dueToday.length;
+
+      const clearPct = uptoToday.length ? Math.round((doneUpto.length / uptoToday.length) * 100) : 100;
+      document.getElementById('backlog-clear-pct').textContent = `${clearPct}%`;
+      document.getElementById('backlog-clear-bar').style.width = `${clearPct}%`;
+
+      const pill = document.getElementById('backlog-status-pill');
+      const motiv = document.getElementById('backlog-motivation');
+      if (totalBacklog === 0) {
+        pill.textContent = 'All Caught Up!';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+        motiv.textContent = 'Zero backlog up to your target day! Keep up the momentum.';
+      } else {
+        pill.textContent = `${totalBacklog} Pending`;
+        pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+        motiv.textContent = `You have ${overdue.length} overdue and ${dueToday.length} today's tasks left. Tick them off or edit/reschedule them below!`;
+      }
+
+      const overdueHrs = overdue.reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const todayHrs = dueToday.reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const doneHrs = doneUpto.reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+
+      document.getElementById('bl-overdue-count').textContent = overdue.length;
+      document.getElementById('bl-overdue-hrs').textContent = formatHours(overdueHrs);
+      document.getElementById('bl-today-count').textContent = dueToday.length;
+      document.getElementById('bl-today-hrs').textContent = formatHours(todayHrs);
+      document.getElementById('bl-done-count').textContent = doneUpto.length;
+      document.getElementById('bl-done-hrs').textContent = formatHours(doneHrs);
+
+      const scope = document.getElementById('backlog-scope-filter').value;
+      const cat = document.getElementById('backlog-cat-filter').value;
+
+      const items = uptoToday
+        .filter(t => !t.done)
+        .filter(t => {
+          if (scope === 'overdue_only' && t.date >= targetDate) return false;
+          if (scope === 'today_only' && t.date !== targetDate) return false;
+          if (cat !== 'all' && t.category !== cat) return false;
+          return true;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const listEl = document.getElementById('backlog-list');
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-10 text-center text-sm text-emerald-600 font-semibold">No incomplete tasks in this view — great job!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(t => {
+        const isOverdue = t.date < targetDate;
+        const badgeCls = CAT_BADGE[t.category] || CAT_BADGE['Other'];
+        const statusBadge = isOverdue
+          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">Overdue</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Today</span>';
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" data-toggle-id="${t.id}" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-semibold text-slate-800 break-words">${escapeHtml(t.title)}</span>
+                  ${statusBadge}
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span class="font-semibold text-slate-700">${t.date}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(t.time)}</span>
+                  <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${badgeCls}">${escapeHtml(t.category)}</span>
+                </div>
+              </div>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit-id="${t.id}" class="px-2 py-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition text-xs font-semibold">Edit</button>
+              <button type="button" data-remove-id="${t.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs font-semibold" title="Remove">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function switchView(view) {
       state.activeView = view;
       document.getElementById('view-daily').classList.toggle('hidden', view !== 'daily');
       document.getElementById('view-calendar').classList.toggle('hidden', view !== 'calendar');
+      document.getElementById('view-backlog').classList.toggle('hidden', view !== 'backlog');
       document.getElementById('view-analytics').classList.toggle('hidden', view !== 'analytics');
 
-      ['daily', 'calendar', 'analytics'].forEach(v => {
+      ['daily', 'calendar', 'backlog', 'analytics'].forEach(v => {
         const btn = document.getElementById('tab-' + v);
-        if (v === view) {
-          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
-        }
+        const base = v === 'backlog'
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 '
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ';
+        btn.className = base + (v === view
+          ? 'bg-white text-indigo-700 shadow-sm'
+          : 'text-slate-600 hover:text-slate-900');
       });
       renderAll();
     }
@@ -1088,6 +1283,7 @@
       renderKPIs();
       if (state.activeView === 'daily') renderDailyView();
       if (state.activeView === 'calendar') renderCalendarGrid();
+      if (state.activeView === 'backlog') renderBacklog();
       if (state.activeView === 'analytics') renderAnalytics();
     }
 
@@ -1123,6 +1319,10 @@
     // Global Event Listeners
     document.getElementById('tab-daily').addEventListener('click', () => switchView('daily'));
     document.getElementById('tab-calendar').addEventListener('click', () => switchView('calendar'));
+    document.getElementById('tab-backlog').addEventListener('click', () => switchView('backlog'));
+    document.getElementById('kpi-backlog-card').addEventListener('click', () => switchView('backlog'));
+    document.getElementById('backlog-scope-filter').addEventListener('change', renderBacklog);
+    document.getElementById('backlog-cat-filter').addEventListener('change', renderBacklog);
     document.getElementById('tab-analytics').addEventListener('click', () => switchView('analytics'));
 
     document.getElementById('btn-prev-day').addEventListener('click', () => {
