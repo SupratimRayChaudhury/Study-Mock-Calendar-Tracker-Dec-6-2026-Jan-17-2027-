@@ -36,7 +36,7 @@
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Views">
         <button id="tab-daily" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">Daily Checklist</button>
         <button id="tab-calendar" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Calendar Grid</button>
-        <button id="tab-analytics" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Done vs. Missed</button>
+        <button id="tab-analytics" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Dashboard & Hours</button>
       </nav>
 
       <!-- Actions -->
@@ -65,7 +65,7 @@
 
   <!-- KPI Strip -->
   <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
         <div class="text-xs font-medium text-slate-500">Overall Completion</div>
         <div class="mt-1 flex items-baseline justify-between">
@@ -78,13 +78,27 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">Today (Dec 7, 2026)</div>
+        <div class="flex items-center justify-between gap-2">
+          <span id="kpi-target-label" class="text-xs font-medium text-slate-500 truncate">Target Day</span>
+          <input id="kpi-target-picker" type="date" min="2026-12-06" max="2027-01-17" title="Select target day" class="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-1.5 py-0.5 cursor-pointer" />
+        </div>
         <div class="mt-1 flex items-baseline justify-between">
           <span id="kpi-today-pct" class="text-2xl font-extrabold text-emerald-600">0%</span>
           <span id="kpi-today-frac" class="text-xs font-semibold text-slate-500">0 / 0 done</span>
         </div>
         <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
           <div id="kpi-today-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Study Hours Completed</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-hours-done" class="text-2xl font-extrabold text-cyan-600">0h</span>
+          <span id="kpi-hours-total" class="text-xs font-semibold text-slate-500">of 0h</span>
+        </div>
+        <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpi-hours-bar" class="h-full bg-cyan-500 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
@@ -202,9 +216,27 @@
 
     <!-- VIEW 3: ANALYTICS / DONE VS MISSED -->
     <div id="view-analytics" class="hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Total Hours Studied</div>
+          <div id="dash-hours-done" class="mt-1 text-2xl font-extrabold text-cyan-600">0 hrs</div>
+          <div id="dash-hours-target-day" class="mt-1 text-xs text-slate-500">Target day: 0 hrs done</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Remaining Scheduled Hours</div>
+          <div id="dash-hours-rem" class="mt-1 text-2xl font-extrabold text-slate-700">0 hrs</div>
+          <div id="dash-hours-total" class="mt-1 text-xs text-slate-500">Out of 0 hrs total</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Average Hours / Active Day</div>
+          <div id="dash-hours-avg" class="mt-1 text-2xl font-extrabold text-indigo-600">0 hrs</div>
+          <div class="mt-1 text-xs text-slate-500">Based on days with ≥1 completed task</div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">Completion by Subject / Category</h3>
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Study Hours Completed by Category</h3>
           <div class="relative h-72">
             <canvas id="chart-category"></canvas>
           </div>
@@ -241,7 +273,7 @@
             </select>
             <select id="audit-scope-filter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white">
               <option value="all">All 43 Days</option>
-              <option value="upto_today">Up to Today (Dec 7)</option>
+              <option value="upto_today">Up to Today</option>
               <option value="upcoming">Dec 8 – Jan 17</option>
             </select>
           </div>
@@ -266,20 +298,21 @@
 
   </main>
 
-  <!-- Add Task / Mock Modal -->
+  <!-- Add / Edit Task / Mock Modal -->
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Add Task or Mock Test</h3>
+        <h3 id="modal-heading" class="text-base font-bold text-slate-900">Add Task or Mock Test</h3>
         <button id="btn-close-add-modal" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
       <form id="modal-add-form" class="p-5 space-y-3.5">
-        <div>
+        <input id="modal-edit-id" type="hidden" value="" />
+        <div id="modal-presets-wrap">
           <label class="block text-xs font-semibold text-slate-600 mb-1">Quick Mock Presets</label>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-preset="RRB Clerk Full Mock Test" data-cat="Mock Test" data-time="01:00 PM - 02:00 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RRB Clerk Mock</button>
-            <button type="button" data-preset="RBI Grade A Mock Test" data-cat="Mock Test" data-time="04:00 PM - 05:30 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade A Mock</button>
-            <button type="button" data-preset="RBI Grade B Mock Test" data-cat="Mock Test" data-time="04:00 PM - 05:30 PM" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade B Mock</button>
+            <button type="button" data-preset="RRB Clerk Full Mock Test" data-cat="Mock Test" data-start="13:00" data-end="14:00" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RRB Clerk Mock</button>
+            <button type="button" data-preset="RBI Grade A Mock Test" data-cat="Mock Test" data-start="16:00" data-end="17:30" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade A Mock</button>
+            <button type="button" data-preset="RBI Grade B Mock Test" data-cat="Mock Test" data-start="16:00" data-end="17:30" class="preset-btn px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium">+ RBI Grade B Mock</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -303,13 +336,19 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Task / Session Title</label>
           <input id="modal-title" type="text" required placeholder="e.g., RRB Clerk Mock #5 + Analysis" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Time Slot (optional)</label>
-          <input id="modal-time" type="text" placeholder="e.g., 04:00 PM - 05:00 PM" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Start Time</label>
+            <input id="modal-start-time" type="time" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">End Time</label>
+            <input id="modal-end-time" type="time" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          </div>
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" id="btn-cancel-add-modal" class="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Add to Calendar</button>
+          <button id="modal-submit-btn" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Add to Calendar</button>
         </div>
       </form>
     </div>
@@ -335,9 +374,27 @@
 
   <script>
     const STORAGE_KEY = 'study_tracker_dec2026_jan2027_v1';
-    const TODAY_STR = '2026-12-07';
+    const TARGET_DAY_KEY = 'study_tracker_target_day_v1';
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    const TODAY_STR = getLocalTodayStr();
     const START_DATE = '2026-12-06';
     const END_DATE = '2027-01-17';
+    function loadTargetToday() {
+      try {
+        const saved = localStorage.getItem(TARGET_DAY_KEY);
+        if (saved && saved >= START_DATE && saved <= END_DATE) return saved;
+      } catch (e) {}
+      return (TODAY_STR >= START_DATE && TODAY_STR <= END_DATE) ? TODAY_STR : START_DATE;
+    }
+    function saveTargetToday(d) {
+      try { localStorage.setItem(TARGET_DAY_KEY, d); } catch (e) {}
+    }
 
     // Grounded Google Calendar events + Weekend Mock Placeholders
     const RAW_SEED = [
@@ -581,15 +638,73 @@
       } catch (e) {}
     }
 
+    const initialTarget = loadTargetToday();
     const state = {
       tasks: loadTasks(),
-      selectedDate: TODAY_STR,
+      targetTodayDate: initialTarget,
+      selectedDate: initialTarget,
       activeView: 'daily',
       dailyFilter: 'all',
       lastDeleted: null,
       catChart: null,
       dailyChart: null
     };
+
+    function parse12hToMinutes(str) {
+      const m = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) {
+        const m24 = str.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m24) return null;
+        return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+      }
+      let h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      const ap = m[3].toUpperCase();
+      if (ap === 'PM' && h !== 12) h += 12;
+      if (ap === 'AM' && h === 12) h = 0;
+      return h * 60 + min;
+    }
+
+    function minutesTo24h(mins) {
+      const h = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    function format24hTo12h(t24) {
+      if (!t24) return '';
+      const [hStr, mStr] = t24.split(':');
+      let h = parseInt(hStr, 10);
+      const ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${String(h).padStart(2, '0')}:${mStr} ${ap}`;
+    }
+
+    function parseTimeRangeTo24h(timeStr) {
+      const parts = String(timeStr || '').split('-').map(p => p.trim());
+      if (parts.length === 2) {
+        const sMin = parse12hToMinutes(parts[0]);
+        const eMin = parse12hToMinutes(parts[1]);
+        if (sMin !== null && eMin !== null) {
+          return { start: minutesTo24h(sMin), end: minutesTo24h(eMin) };
+        }
+      }
+      return { start: '', end: '' };
+    }
+
+    function getTaskDurationHours(timeStr) {
+      const parts = String(timeStr || '').split('-').map(p => p.trim());
+      if (parts.length !== 2) return 0;
+      const sMin = parse12hToMinutes(parts[0]);
+      const eMin = parse12hToMinutes(parts[1]);
+      if (sMin === null || eMin === null || eMin <= sMin) return 0;
+      return (eMin - sMin) / 60;
+    }
+
+    function formatHours(h) {
+      return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1)}h`;
+    }
 
     const CAT_BADGE = {
       'Mock Test': 'bg-amber-100 text-amber-800 border-amber-200',
@@ -684,12 +799,25 @@
       document.getElementById('kpi-overall-frac').textContent = `${done} / ${total} tasks`;
       document.getElementById('kpi-overall-bar').style.width = pct + '%';
 
-      const todayTasks = state.tasks.filter(t => t.date === TODAY_STR);
+      const targetDate = state.targetTodayDate;
+      const targetDtObj = new Date(targetDate + 'T00:00:00');
+      const shortLabel = targetDtObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      document.getElementById('kpi-target-label').textContent = `Today (${shortLabel})`;
+      document.getElementById('kpi-target-picker').value = targetDate;
+
+      const todayTasks = state.tasks.filter(t => t.date === targetDate);
       const todayDone = todayTasks.filter(t => t.done).length;
       const todayPct = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
       document.getElementById('kpi-today-pct').textContent = todayPct + '%';
       document.getElementById('kpi-today-frac').textContent = `${todayDone} / ${todayTasks.length} done`;
       document.getElementById('kpi-today-bar').style.width = todayPct + '%';
+
+      const totalHours = state.tasks.reduce((acc, t) => acc + getTaskDurationHours(t.time), 0);
+      const doneHours = state.tasks.filter(t => t.done).reduce((acc, t) => acc + getTaskDurationHours(t.time), 0);
+      const hoursPct = totalHours > 0 ? Math.round((doneHours / totalHours) * 100) : 0;
+      document.getElementById('kpi-hours-done').textContent = formatHours(doneHours);
+      document.getElementById('kpi-hours-total').textContent = `of ${formatHours(totalHours)}`;
+      document.getElementById('kpi-hours-bar').style.width = hoursPct + '%';
 
       const mocks = state.tasks.filter(t => t.category === 'Mock Test');
       const mocksDone = mocks.filter(t => t.done).length;
@@ -704,12 +832,14 @@
     function renderDailyView() {
       const d = state.selectedDate;
       document.getElementById('daily-date-title').textContent = formatDateHeading(d);
-      document.getElementById('daily-today-badge').classList.toggle('hidden', d !== TODAY_STR);
+      document.getElementById('daily-today-badge').classList.toggle('hidden', d !== state.targetTodayDate);
       document.getElementById('daily-date-picker').value = d;
 
       const dayTasks = state.tasks.filter(t => t.date === d);
       const doneCount = dayTasks.filter(t => t.done).length;
-      document.getElementById('daily-subtitle').textContent = `${doneCount} of ${dayTasks.length} completed`;
+      const dayDoneHrs = dayTasks.filter(t => t.done).reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const dayTotHrs = dayTasks.reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      document.getElementById('daily-subtitle').textContent = `${doneCount} of ${dayTasks.length} completed · ${formatHours(dayDoneHrs)} / ${formatHours(dayTotHrs)} studied`;
 
       const idx = ALL_DATES.indexOf(d);
       document.getElementById('btn-prev-day').disabled = idx <= 0;
@@ -739,9 +869,14 @@
                   </div>
                 </div>
               </label>
-              <button type="button" data-remove-id="${t.id}" title="Remove task" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs font-semibold">
-                ✕
-              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-edit-id="${t.id}" title="Edit task or timing" class="px-2 py-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition text-xs font-semibold">
+                  Edit
+                </button>
+                <button type="button" data-remove-id="${t.id}" title="Remove task" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs font-semibold">
+                  ✕
+                </button>
+              </div>
             </div>
           `;
         }).join('');
@@ -790,7 +925,7 @@
         }
         const dayTasks = state.tasks.filter(t => t.date === c.dateStr);
         const doneCount = dayTasks.filter(t => t.done).length;
-        const isToday = c.dateStr === TODAY_STR;
+        const isToday = c.dateStr === state.targetTodayDate;
         const headerBadge = dayTasks.length > 0 && doneCount === dayTasks.length
           ? 'bg-emerald-100 text-emerald-800'
           : 'bg-slate-100 text-slate-600';
@@ -829,9 +964,22 @@
     }
 
     function renderAnalytics() {
+      const totalHrs = state.tasks.reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const doneHrs = state.tasks.filter(t => t.done).reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const remHrs = Math.max(0, totalHrs - doneHrs);
+      const targetDayDoneHrs = state.tasks.filter(t => t.date === state.targetTodayDate && t.done).reduce((a, t) => a + getTaskDurationHours(t.time), 0);
+      const activeDaysCount = new Set(state.tasks.filter(t => t.done).map(t => t.date)).size;
+      const avgHrs = activeDaysCount > 0 ? (doneHrs / activeDaysCount) : 0;
+
+      document.getElementById('dash-hours-done').textContent = `${doneHrs.toFixed(1)} hrs`;
+      document.getElementById('dash-hours-target-day').textContent = `Target day (${state.targetTodayDate}): ${targetDayDoneHrs.toFixed(1)} hrs done`;
+      document.getElementById('dash-hours-rem').textContent = `${remHrs.toFixed(1)} hrs`;
+      document.getElementById('dash-hours-total').textContent = `Out of ${totalHrs.toFixed(1)} hrs scheduled`;
+      document.getElementById('dash-hours-avg').textContent = `${avgHrs.toFixed(1)} hrs`;
+
       const categories = ['Quant', 'Reasoning', 'English', 'GA / Current Affairs', 'Mock Test', 'Other'];
-      const doneByCat = categories.map(c => state.tasks.filter(t => t.category === c && t.done).length);
-      const pendByCat = categories.map(c => state.tasks.filter(t => t.category === c && !t.done).length);
+      const doneHrsByCat = categories.map(c => Number(state.tasks.filter(t => t.category === c && t.done).reduce((a, t) => a + getTaskDurationHours(t.time), 0).toFixed(1)));
+      const pendHrsByCat = categories.map(c => Number(state.tasks.filter(t => t.category === c && !t.done).reduce((a, t) => a + getTaskDurationHours(t.time), 0).toFixed(1)));
 
       const catCtx = document.getElementById('chart-category').getContext('2d');
       if (state.catChart) state.catChart.destroy();
@@ -840,8 +988,8 @@
         data: {
           labels: categories,
           datasets: [
-            { label: 'Completed', data: doneByCat, backgroundColor: '#10b981', borderRadius: 4 },
-            { label: 'Pending', data: pendByCat, backgroundColor: '#cbd5e1', borderRadius: 4 }
+            { label: 'Completed (hrs)', data: doneHrsByCat, backgroundColor: '#06b6d4', borderRadius: 4 },
+            { label: 'Remaining (hrs)', data: pendHrsByCat, backgroundColor: '#cbd5e1', borderRadius: 4 }
           ]
         },
         options: {
@@ -888,8 +1036,8 @@
           if (statusFilter === 'done' && !t.done) return false;
           if (statusFilter === 'pending' && t.done) return false;
           if (catFilter !== 'all' && t.category !== catFilter) return false;
-          if (scopeFilter === 'upto_today' && t.date > TODAY_STR) return false;
-          if (scopeFilter === 'upcoming' && t.date <= TODAY_STR) return false;
+          if (scopeFilter === 'upto_today' && t.date > state.targetTodayDate) return false;
+          if (scopeFilter === 'upcoming' && t.date <= state.targetTodayDate) return false;
           return true;
         })
         .sort((a, b) => a.date.localeCompare(b.date));
@@ -944,10 +1092,31 @@
     }
 
     function openAddModal(defaultDate = state.selectedDate, defaultCat = 'Mock Test') {
+      document.getElementById('modal-edit-id').value = '';
+      document.getElementById('modal-heading').textContent = 'Add Task or Mock Test';
+      document.getElementById('modal-submit-btn').textContent = 'Add to Calendar';
+      document.getElementById('modal-presets-wrap').classList.remove('hidden');
       document.getElementById('modal-date').value = defaultDate;
       document.getElementById('modal-category').value = defaultCat;
       document.getElementById('modal-title').value = '';
-      document.getElementById('modal-time').value = '';
+      document.getElementById('modal-start-time').value = '';
+      document.getElementById('modal-end-time').value = '';
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function openEditModal(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      document.getElementById('modal-edit-id').value = t.id;
+      document.getElementById('modal-heading').textContent = 'Edit Task & Timing';
+      document.getElementById('modal-submit-btn').textContent = 'Save Changes';
+      document.getElementById('modal-presets-wrap').classList.add('hidden');
+      document.getElementById('modal-date').value = t.date;
+      document.getElementById('modal-category').value = t.category;
+      document.getElementById('modal-title').value = t.title;
+      const parsed = parseTimeRangeTo24h(t.time);
+      document.getElementById('modal-start-time').value = parsed.start;
+      document.getElementById('modal-end-time').value = parsed.end;
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
@@ -965,13 +1134,22 @@
       if (idx < ALL_DATES.length - 1) { state.selectedDate = ALL_DATES[idx + 1]; renderAll(); }
     });
     document.getElementById('btn-jump-today').addEventListener('click', () => {
-      state.selectedDate = TODAY_STR;
+      state.selectedDate = state.targetTodayDate;
       renderAll();
     });
     document.getElementById('daily-date-picker').addEventListener('change', (e) => {
       if (e.target.value >= START_DATE && e.target.value <= END_DATE) {
         state.selectedDate = e.target.value;
         renderAll();
+      }
+    });
+    document.getElementById('kpi-target-picker').addEventListener('change', (e) => {
+      if (e.target.value >= START_DATE && e.target.value <= END_DATE) {
+        state.targetTodayDate = e.target.value;
+        saveTargetToday(state.targetTodayDate);
+        state.selectedDate = state.targetTodayDate;
+        renderAll();
+        showToast(`Today set to ${state.targetTodayDate}`);
       }
     });
     document.getElementById('btn-quick-mock-today').addEventListener('click', () => openAddModal(state.selectedDate, 'Mock Test'));
@@ -1007,18 +1185,42 @@
       btn.addEventListener('click', () => {
         document.getElementById('modal-title').value = btn.dataset.preset;
         document.getElementById('modal-category').value = btn.dataset.cat;
-        document.getElementById('modal-time').value = btn.dataset.time;
+        document.getElementById('modal-start-time').value = btn.dataset.start;
+        document.getElementById('modal-end-time').value = btn.dataset.end;
       });
     });
 
     document.getElementById('modal-add-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const editId = document.getElementById('modal-edit-id').value;
       const date = document.getElementById('modal-date').value;
       const category = document.getElementById('modal-category').value;
-      const title = document.getElementById('modal-title').value;
-      const time = document.getElementById('modal-time').value;
-      if (!title.trim()) return;
-      addTask({ date, title, time, category });
+      const title = document.getElementById('modal-title').value.trim();
+      const start24 = document.getElementById('modal-start-time').value;
+      const end24 = document.getElementById('modal-end-time').value;
+      if (!title) return;
+
+      let timeStr = 'Flexible';
+      if (start24 && end24) {
+        timeStr = `${format24hTo12h(start24)} - ${format24hTo12h(end24)}`;
+      } else if (start24) {
+        timeStr = format24hTo12h(start24);
+      }
+
+      if (editId) {
+        const t = state.tasks.find(x => x.id === editId);
+        if (t) {
+          t.date = date;
+          t.category = category;
+          t.title = title;
+          t.time = timeStr;
+          saveTasks();
+          renderAll();
+          showToast('Task updated');
+        }
+      } else {
+        addTask({ date, title, time: timeStr, category });
+      }
       document.getElementById('add-modal').classList.add('hidden');
     });
 
@@ -1029,11 +1231,14 @@
     });
 
     document.body.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) { openEditModal(editBtn.dataset.editId); return; }
+
       const rmBtn = e.target.closest('[data-remove-id]');
       if (rmBtn) { removeTask(rmBtn.dataset.removeId); return; }
 
       const jumpBtn = e.target.closest('[data-jump-date]');
-      if (jumpBtn) { state.selectedDate = jumpBtn.dataset.jumpDate; renderDailyView(); return; }
+      if (jumpBtn) { state.selectedDate = jumpBtn.dataset.jumpDate; renderAll(); return; }
 
       const openDayBtn = e.target.closest('[data-open-day]');
       if (openDayBtn) { state.selectedDate = openDayBtn.dataset.openDay; switchView('daily'); return; }
